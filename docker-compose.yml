@@ -4,13 +4,13 @@ services:
     container_name: redis-cache-mysql
     environment:
       MYSQL_DATABASE: redis_cache_db
-      MYSQL_ROOT_PASSWORD: password
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
     ports:
       - "3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ppassword"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "--silent"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -34,7 +34,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-  environment:
+    environment:
       MYSQL_URL: jdbc:mysql://mysql:3306/redis_cache_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       MYSQL_USERNAME: root
       MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
@@ -44,7 +44,7 @@ services:
       JWT_EXPIRATION_MS: 3600000
       PRODUCT_CACHE_TTL_SECONDS: 300
       ALLOW_ADMIN_REGISTRATION: true
-  ports:
+    ports:
       - "8080:8080"
 
 volumes:

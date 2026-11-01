@@ -102,13 +102,40 @@ The app also accepts the older `MYSQL_URL`, `MYSQL_USERNAME`, and `MYSQL_PASSWOR
 
 `JWT_SECRET` must be at least 32 characters for the configured HMAC signing.
 
-## Run Locally
+## Run Locally on Windows
 
-Start MySQL and Redis locally, then run:
+The application uses `redis_cache_db` and creates or updates the `products` and `users` tables on startup with Hibernate's `update` mode. This preserves existing rows; it does not drop or reset tables. Back up the database before applying schema changes in a non-development environment. For a reviewed production schema migration, use a migration tool rather than relying on automatic updates.
 
-```bash
-mvn spring-boot:run
-```
+1. Start MySQL from an elevated PowerShell window if the service account needs administrative rights:
+
+   ```powershell
+   Start-Service MySQL80
+   Get-Service MySQL80
+   Test-NetConnection localhost -Port 3306
+   ```
+
+   Create the database if it does not already exist, using an account authorized to create it:
+
+   ```sql
+   CREATE DATABASE IF NOT EXISTS redis_cache_db;
+   ```
+
+   Existing databases and tables are retained. The MySQL account used by the app needs access to `redis_cache_db` and permission to create/alter the two application tables on first startup.
+
+2. Install and start a Redis server compatible with Redis 7, or use Docker Desktop and run `docker compose up -d redis`. Confirm it responds with `redis-cli -h localhost -p 6379 ping` (expected: `PONG`). Docker Desktop is optional and is not required by the app if MySQL and Redis are installed as local services.
+
+3. In PowerShell, provide the MySQL password without saving it in source control, then run the app:
+
+   ```powershell
+   $secure = Read-Host 'MySQL password' -AsSecureString
+   $env:MYSQL_PASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
+   $env:REDIS_HOST = 'localhost'
+   $env:REDIS_PORT = '6379'
+   $env:JWT_SECRET = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+   mvn spring-boot:run
+   ```
+
+   Set `MYSQL_USERNAME` if the account is not `root`. `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` take precedence over the legacy `MYSQL_*` variables. The password has no insecure default; set one of these variables. `JPA_DDL_AUTO=update` is the local default.
 
 Run tests:
 
@@ -122,7 +149,7 @@ mvn test
 docker compose up --build
 ```
 
-This starts:
+This starts (Docker Desktop with Linux containers must be installed and running):
 
 - Spring Boot app on `8080`
 - MySQL on `3306`
