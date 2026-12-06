@@ -74,6 +74,16 @@ public class AuthService {
         return new AuthResponse(token, "Bearer", jwtService.getExpirationMillis());
     }
 
+    /**
+     * Logs the user out by revoking the JWT session stored in Redis.
+     * After this call the same token is no longer accepted, because
+     * JwtAuthenticationFilter only authenticates tokens that are still
+     * active in Redis (SessionService.isTokenActive).
+     */
+    public void logout(String token) {
+        sessionService.revokeToken(token);
+    }
+
     private Role resolveRole(Role requestedRole) {
         if (allowAdminRegistration && requestedRole != null) {
             return requestedRole;
